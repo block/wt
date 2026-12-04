@@ -9,11 +9,17 @@ group = providers.gradleProperty("pluginGroup").get()
 version = providers.gradleProperty("pluginVersion").get()
 
 kotlin {
-    jvmToolchain(25)
+    // IntelliJ 2025.3 bundles JBR 21, so the plugin must ship JVM 21 bytecode.
+    // Since IntelliJ Platform Gradle Plugin 2.15 the Kotlin jvmTarget follows the
+    // toolchain, so the toolchain itself must be 21 (an explicit jvmTarget is ignored).
+    // Bump to 25 when targeting 2026.1+ (JBR 25).
+    jvmToolchain(21)
     compilerOptions {
-        // JDK 25 toolchain for compilation, JVM 21 bytecode for IDE compatibility.
-        // IntelliJ 2025.3 bundles JBR 21; bump to JVM_25 when targeting 2026.1+ (JBR 25).
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        // kotlin.stdlib.default.dependency=false, so at runtime the plugin uses the
+        // Kotlin stdlib bundled with the IDE (2.2.20 in 2025.3). Cap the API version
+        // so a newer compiler can't emit references to stdlib classes the IDE lacks.
+        // Raise together with pluginSinceBuild.
+        apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
     }
 }
 
